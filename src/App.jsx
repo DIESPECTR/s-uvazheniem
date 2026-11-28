@@ -6,13 +6,15 @@ import {Brand,Modal,Examples,ShareCard,satireNotice} from './components.jsx';
 const modeIcons=[BriefcaseBusiness,Users,Building2,Languages];
 const levels=['Почти человек','Корпоративный сотрудник','HR-директор 3000'];
 const statuses=['Удаляем искренность…','Подавляем желание уволиться…','Добавляем командную синергию…','Заменяем мат на профессиональный рост…','Повышаем стрессоустойчивость текста…','Вставляем уважение там, где его нет…','Проверяем совместимость с LinkedIn…'];
+// randomUUID is unavailable on plain http, so fall back instead of failing to render
+const sessionId=`ses_${globalThis.crypto?.randomUUID?.()||`${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`}`;
 export default function App(){
  const [mode,setMode]=useState('colleagues');
  const [text,setText]=useState(examples.find(e=>e.id===13).input);
  const [level,setLevel]=useState(2),[result,setResult]=useState(null),[loading,setLoading]=useState(false),[error,setError]=useState('');
  const [ai,setAi]=useState(null),[provider,setProvider]=useState('AI'),[theme,setTheme]=useState(readTheme),[history,setHistory]=useState(readHistory),[modal,setModal]=useState(null);
  const [toast,setToast]=useState(''),[expanded,setExpanded]=useState(false),[status,setStatus]=useState(0),[copied,setCopied]=useState(false);
- const requestRef=useRef(null),version=useRef(0),inputRef=useRef(null),toastTimer=useRef(null),copyTimer=useRef(null),sessionRef=useRef(`ses_${crypto.randomUUID()}`);
+ const requestRef=useRef(null),version=useRef(0),inputRef=useRef(null),toastTimer=useRef(null),copyTimer=useRef(null),sessionRef=useRef(sessionId);
  const closeModal=useCallback(()=>setModal(null),[]);
  const notify=useCallback(message=>{setToast(message);clearTimeout(toastTimer.current);toastTimer.current=setTimeout(()=>setToast(''),4200);},[]);
  useEffect(()=>{document.body.dataset.theme=theme;saveTheme(theme);},[theme]);

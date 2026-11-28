@@ -15,7 +15,7 @@ Open http://localhost:3000. All 40 predefined examples work without an API key. 
 
 ## Enable AI
 
-Create `.env` using `.env.example` and set the server-only `AI_API_KEY`. Restart the server. Optional `AI_BASE_URL` points to an OpenAI-compatible `/v1` API; `AI_MODEL` defaults to `gpt-6-luna`; set `AI_MODEL=gpt-4o-mini` to use the previous model. Luna requests use `reasoning_effort=none` and `max_completion_tokens=1800`. Never use a `VITE_` prefix for secrets. The new Luna contract test (TC7) has been written but not run, and no live provider call has been verified. Earlier test results predate this migration.
+Create `.env` using `.env.example` and set the server-only `AI_API_KEY`. Restart the server. Optional `AI_BASE_URL` points to an OpenAI-compatible `/v1` API; `AI_MODEL` defaults to `gpt-6-luna`; set `AI_MODEL=gpt-4o-mini` to use the previous model. Luna requests use `reasoning_effort=none` and `max_completion_tokens=1800`. Never use a `VITE_` prefix for secrets. `npm test` passes 7/7, but no live provider call has been verified.
 
 ### OpenCode Go
 
@@ -27,7 +27,7 @@ AI_BASE_URL=https://opencode.ai/inference/go/openai/v1
 AI_MODEL=gpt-6-luna
 ```
 
-The server detects this base URL, adds the required `x-opencode-session` header (one per browser tab), and identifies itself with `User-Agent: s-uvazheniem/1.0`. The status note then reads "OpenCode Go подключён". A rejected key or expired subscription shows a specific error instead of a generic outage. Go is intended for OpenCode and similar coding agents and monitors traffic for abuse; this app is a single-owner deployment, and every visitor spends the same subscription allowance.
+The server detects this base URL, adds the required `x-opencode-session` header (one per page load), and identifies itself with `User-Agent: s-uvazheniem/1.0`. The status note then reads "OpenCode Go подключён". A rejected key or expired subscription shows a specific error instead of a generic outage. Go is intended for OpenCode and similar coding agents and monitors traffic for abuse; this app is a single-owner deployment, and every visitor spends the same subscription allowance.
 
 ## Production
 

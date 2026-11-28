@@ -31,9 +31,9 @@ LIVE_LIMITS: Real AI-provider call requires AI_API_KEY and was not run. A live O
 
 - TC6 (R6): В браузере проверить стартовую пару на ширинах 360/390 (ответ и маркировка заканчиваются на 730px), 4 режима и сатирическое предупреждение; произвольный ввод убирает превью, ошибка без ключа сохраняет ввод, случайный пример возвращает превью без фокуса textarea; мобильная кнопка переводит демопару и открывает действия. Проверено: обе темы без горизонтального переполнения, npm test 5/5, vite build 1.13s. Фактические viewport окон инструментов: 360×808 и 390×852.
 
-- TC7 (R7): Mock-provider проверка фактического JSON-запроса: дефолт Luna и её датированный вариант используют новые параметры без temperature/max_tokens; явно выбранная gpt-4o-mini сохраняет temperature/max_tokens без reasoning_effort/max_completion_tokens. Статус: тест написан, запуск ожидает настройки команды.
+- TC7 (R7): Mock-provider проверка фактического JSON-запроса: дефолт Luna и её датированный вариант используют новые параметры без temperature/max_tokens; явно выбранная gpt-4o-mini сохраняет temperature/max_tokens без reasoning_effort/max_completion_tokens. Проверено в составе 7/7 тестов.
 
-- TC8 (R8): Mock-provider проверка Go-запроса: URL `/chat/completions`, Authorization и `User-Agent`, переданная и сгенерированная `x-opencode-session`, дефолтная модель gpt-6-luna, сообщение при 403, отсутствие Go-заголовка у обычного провайдера и метка `providerLabel`. Проверено: 7/7 тестов, production-сборка 2.6s. Живой запрос через Go не выполнялся.
+- TC8 (R8): Mock-provider проверка Go-запроса: URL `/chat/completions`, Authorization и `User-Agent`, переданная и сгенерированная `x-opencode-session`, дефолтная модель gpt-6-luna, сообщение при 401/403 (в том числе для готового примера), отсутствие Go-заголовка у обычного провайдера и метка `providerLabel`. Проверено: 7/7 тестов, production-сборка 2.6s. Живой запрос через Go не выполнялся.
 
 ## Deployment
 - Настроить AI_API_KEY на сервере для живого AI. Без ключа доступен честный деморежим.

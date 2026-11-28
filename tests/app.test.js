@@ -73,9 +73,11 @@ test('TC8: OpenCode Go base URL adds required headers, model and errors',async()
  assert.equal(request.body.model,'gpt-6-luna');
  assert.equal(providerLabel(goEnv),'OpenCode Go');
  assert.equal(providerLabel({AI_BASE_URL:'https://mock.example/v1'}),'AI');
- await assert.rejects(translate(base,{env:goEnv,fetchImpl:async()=>({ok:false,status:403})}),e=>/ключ|подписк/i.test(e.message));
+ for(const status of [401,403])await assert.rejects(translate(base,{env:goEnv,fetchImpl:async()=>({ok:false,status})}),e=>/ключ|подписк/i.test(e.message));
+ const preset=examples[0];
+ await assert.rejects(translate({text:preset.input,mode:preset.mode,level:2},{env:goEnv,fetchImpl:async()=>({ok:false,status:403})}),e=>/ключ|подписк/i.test(e.message));
  await translate(base,{env:goEnv,fetchImpl:ok});
- assert.match(request.headers['x-opencode-session'],/^ses_.{8,}$/);
+ assert.match(request.headers['x-opencode-session'],/^ses_[A-Za-z0-9-]{8,80}$/);
  await translate(base,{env:{...goEnv,AI_BASE_URL:'https://mock.example/v1'},fetchImpl:ok});
  assert.ok(!('x-opencode-session' in request.headers));
 });

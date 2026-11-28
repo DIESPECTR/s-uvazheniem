@@ -40,13 +40,15 @@ export async function translate(body,{env=process.env,fetchImpl=fetch}={}){
    body:JSON.stringify({model,...generation,messages:[{role:'system',content:systemPrompt(mode,level,action)},{role:'user',content:text},...(action==='alternative'&&typeof previous==='string'?[{role:'assistant',content:previous.slice(0,12000)},{role:'user',content:'Переформулируй иначе, сохранив смысл оригинала.'}]:[])]})
   });
   if(!response.ok){
-   if(go&&(response.status===401||response.status===403))throw new ApiError(502,'OpenCode Go отклонил ключ или подписку. Проверьте AI_API_KEY и активную подписку Go.');
+   if(go&&(response.status===401||response.status===403)){const error=new ApiError(502,'OpenCode Go отклонил ключ или подписку. Проверьте AI_API_KEY и активную подписку Go.');error.noFallback=true;throw error;}
    throw new ApiError(502,'AI-сервис временно недоступен. Попробуйте ещё раз.');
   }
   const data=await response.json();const result=data.choices?.[0]?.message?.content;
   if(typeof result!=='string'||!result.trim())throw new ApiError(502,'AI вернул пустой ответ. Попробуйте другую формулировку.');
   return {text:result.trim(),source:'ai'};
  }catch(error){
+  // a dead key or subscription must not be hidden by a demo translation
+  if(error instanceof ApiError&&error.noFallback)throw error;
   if(fallback&&action==='translate')return {text:fallback.output,source:'demo',notice:'AI недоступен · показан готовый пример, уровень тона не применяется'};
   if(error instanceof ApiError)throw error;
   throw new ApiError(502,error.name==='TimeoutError'?'AI не ответил вовремя. Попробуйте ещё раз.':'Не удалось связаться с AI. Ваш текст не потерян.');
