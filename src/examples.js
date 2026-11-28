@@ -49,3 +49,6 @@ const rows = [
 export const examples = rows.map(([mode,title,input,output],i)=>({id:i+1,mode,title,input: /[.!?]$/.test(input)?input:input+'.',output}));
 export const normalize = text => text.trim().toLowerCase().replace(/[«»“”"]/g,'').replace(/[.!?]+$/,'').replace(/\s+/g,' ');
 export const findExample = (text,mode) => examples.find(e=>e.mode===mode && normalize(e.input)===normalize(text));
+const demoIds={hr:2,colleagues:13,boss:20,reverse:36};
+export const demoForMode = mode => examples.find(e=>e.id===demoIds[mode]);
+export const textForModeSwitch = (text,from,to) => findExample(text,from) ? demoForMode(to)?.input ?? text : text;

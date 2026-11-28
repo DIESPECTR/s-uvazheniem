@@ -11,12 +11,23 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. All 40 predefined examples work without an API key. Demo results are explicitly labelled. Custom input, tone changes, alternatives and arbitrary reverse translation require AI; the app never pretends a preset is AI-generated.
+Open http://localhost:3000. All 55 predefined examples work without an API key. Demo results are explicitly labelled. Custom input, tone changes, alternatives and arbitrary reverse translation require AI; the app never pretends a preset is AI-generated.
 
 ## Enable AI
 
-Create `.env` using `.env.example` and set the server-only `AI_API_KEY`. Restart the server. Optional `AI_BASE_URL` points to an OpenAI-compatible `/v1` API; `AI_MODEL` defaults to `gpt-6-luna`; set `AI_MODEL=gpt-4o-mini` to use the previous model. Luna requests use `reasoning_effort=none` and `max_completion_tokens=1800`. Never use a `VITE_` prefix for secrets. TC7 and TC12 passed with a mock provider: both targets request gpt-6-luna by default and use distinct system prompts. This does not verify live model access.
+Create `.env` using `.env.example` and set the server-only `AI_API_KEY`. Restart the server. Optional `AI_BASE_URL` points to an OpenAI-compatible `/v1` API; `AI_MODEL` defaults to `gpt-6-luna`; set `AI_MODEL=gpt-4o-mini` to use the previous model. Luna requests use `reasoning_effort=none` and `max_completion_tokens=1800`. Never use a `VITE_` prefix for secrets. `npm test` passes 12/12 in the container, but no live provider call has been verified.
 
+### OpenCode Go
+
+Subscribe at [opencode.ai/console/go](https://opencode.ai/console/go), create a personal API key (`oc_sk_…`), and point the app at Go:
+
+```sh
+AI_API_KEY=oc_sk_...
+AI_BASE_URL=https://opencode.ai/inference/go/openai/v1
+AI_MODEL=gpt-6-luna
+```
+
+The server detects this base URL, adds the required `x-opencode-session` header (one per page load), and identifies itself with `User-Agent: s-uvazheniem/1.0`. The status note then reads "OpenCode Go настроен". A rejected key or expired subscription shows a specific error instead of a generic outage. Go is intended for OpenCode and similar coding agents and monitors traffic for abuse; this app is a single-owner deployment, and every visitor spends the same subscription allowance.
 ## Railway — handoff to Yan
 
 1. Railway → New Project → Deploy from GitHub repo → `DIESPECTR/s-uvazheniem`, branch `main`. Leave the root directory at `/`. The root Dockerfile handles Node 22, installation, Vite build and production startup; no custom build/start commands are needed. No database or volume is required.
@@ -42,11 +53,11 @@ Use `TRUST_PROXY=1` only behind exactly one trusted reverse proxy. The rate limi
 
 ## GitHub and deployment handoff
 
-Source code is published at https://github.com/DIESPECTR/s-uvazheniem (public, branch `main`). Public access and the 19-file publication manifest were verified without authentication.
+Source code is published at https://github.com/DIESPECTR/s-uvazheniem; this fork is at https://github.com/al-bashkir/s-uvazheniem. Deployment and the collaborator invitation remain separate tasks.
 
 **cxrtisxl** has been invited with **write** access; the invitation is pending acceptance. Hosting access is configured separately; GitHub write access alone does not grant access to a hosting account. The application itself has not been deployed to a public hosting service.
 
-For deployment, cxrtisxl should connect the repository to a Node.js 22+ service, configure the build/start commands above, and add `AI_API_KEY` directly in the host's secret settings. Do not share keys through chat, source files, or commits. Set `AI_MODEL` explicitly after verifying provider access and request compatibility; the GPT-6 Luna request wiring is implemented, but its new contract test and live-provider verification are still pending.
+For deployment, cxrtisxl should connect the repository to a Node.js 22+ service, configure the build/start commands above, and add `AI_API_KEY` directly in the host's secret settings. Do not share keys through chat, source files, or commits. Set `AI_MODEL` explicitly after verifying provider access and request compatibility; the GPT-6 Luna request wiring and mocked contract test are implemented, but live-provider verification is still pending.
 
 Never publish `.env`, `.temp`, `.quadcodeai`, `.mcp.json`, credentials, or local logs. If a GitHub token was exposed in chat, revoke it at https://github.com/settings/tokens and configure replacement authentication through a secure local login or secret environment variable. Never put a token in the git remote URL.
 
@@ -58,11 +69,14 @@ The share card is an HTML preview: screenshot it for Stories, print/save as PDF,
 
 ## Checks
 
+Run tests in the container, as described in `AGENTS.md`:
+
 ```sh
-npm test
-npm run build
+docker run --rm --security-opt label=disable \
+  -v "$PWD":/app:ro -v /app/node_modules -w /app \
+  node:22-slim sh -c 'npm ci && npm test'
 ```
 
-Five focused tests cover all 40 demo pairs, validation, mocked AI success/failure/timeout and safe local history. Browser checks cover 1440px desktop and 390px mobile, dark theme, all four modes, history restore, card preview, HR offer and stale-request protection. HTTP checks cover 200/400/403/429 responses. Saved logs: `.temp/tests.log`, `.temp/build.log`, `.temp/http-checks.log`.
+Use `./container.sh start` for a production build and run. Twelve focused tests cover all 55 demo pairs, validation, mocked AI success/failure/timeout, the OpenCode Go request contract, safe local history, mode-switch text handling, provider URL safety and HTTP status/validation/CSRF/rate-limit/error responses. Browser checks for desktop, mobile, dark theme, print and history are manual.
 
 Requirements: `meta/docs/respect/app_req.md`. Plan: `meta/plans/implementation.md`. Component style sample: `style-guide.html` in development.

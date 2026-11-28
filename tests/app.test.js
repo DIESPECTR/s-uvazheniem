@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {examples,modes,findExample} from '../src/examples.js';
-import {translate,validate,systemPrompt} from '../server/translate.js';
+import {examples,modes,findExample,textForModeSwitch,demoForMode} from '../src/examples.js';
+import {translate,validate,systemPrompt,providerLabel,isOpenCodeGo} from '../server/translate.js';
+import {createApp} from '../server/index.js';
 import {readHistory,saveHistory,readTheme} from '../src/storage.js';
 const base={text:'Не буду работать в субботу',mode:'boss',level:2};
 const env={AI_API_KEY:'server-secret',AI_BASE_URL:'https://mock.example/v1/',AI_MODEL:'test-model'};
@@ -60,8 +61,71 @@ test('TC7: Luna defaults and legacy model request contracts',async()=>{
  }
 });
 
+test('TC8: OpenCode Go base URL adds required headers, model and errors',async()=>{
+ const goEnv={AI_API_KEY:'oc_sk_test',AI_BASE_URL:'https://opencode.ai/inference/go/openai/v1'};
+ let request;
+ const ok=async(url,options)=>{request={url,headers:options.headers,body:JSON.parse(options.body)};return {ok:true,json:async()=>({choices:[{message:{content:'Смогу вернуться к задаче в рабочее время.'}}]})};};
+ const result=await translate({...base,session:'ses_test-session-1234'},{env:goEnv,fetchImpl:ok});
+ assert.equal(result.source,'ai');
+ assert.equal(request.url,'https://opencode.ai/inference/go/openai/v1/chat/completions');
+ assert.equal(request.headers.Authorization,'Bearer oc_sk_test');
+ assert.equal(request.headers['x-opencode-session'],'ses_test-session-1234');
+ assert.equal(request.headers['User-Agent'],'s-uvazheniem/1.0');
+ assert.equal(request.body.model,'gpt-6-luna');
+ assert.equal(providerLabel(goEnv),'OpenCode Go');
+ assert.equal(providerLabel({AI_BASE_URL:'https://mock.example/v1'}),'AI');
+ for(const status of [401,403])await assert.rejects(translate(base,{env:goEnv,fetchImpl:async()=>({ok:false,status})}),e=>/ключ|подписк/i.test(e.message));
+ const preset=examples[0];
+ await assert.rejects(translate({text:preset.input,mode:preset.mode,level:2},{env:goEnv,fetchImpl:async()=>({ok:false,status:403})}),e=>/ключ|подписк/i.test(e.message));
+ await translate(base,{env:goEnv,fetchImpl:ok});
+ assert.match(request.headers['x-opencode-session'],/^ses_[A-Za-z0-9-]{8,80}$/);
+ await translate(base,{env:{...goEnv,AI_BASE_URL:'https://mock.example/v1'},fetchImpl:ok});
+ assert.ok(!('x-opencode-session' in request.headers));
+});
 
-test('TC12: report route has 15 honest demos and its own prompt',async()=>{
+test('TC9: switching mode keeps custom text and replaces a preset',()=>{
+ const custom='Мой произвольный текст';
+ assert.equal(textForModeSwitch(custom,'boss','hr'),custom);
+ const old=examples.find(e=>e.mode==='boss');
+ assert.equal(textForModeSwitch(old.input,'boss','hr'),demoForMode('hr').input);
+});
+
+test('TC10: OpenCode Go detection is exact and case-insensitive',()=>{
+ assert.equal(isOpenCodeGo('HTTPS://OPENCODE.AI/inference/go/openai/v1'),true);
+ assert.equal(isOpenCodeGo('https://opencode.ai/inference/go/openai/v1'),true);
+ assert.equal(isOpenCodeGo('https://gateway.example/opencode.ai/inference/go'),false);
+ assert.equal(isOpenCodeGo('https://opencode.ai.evil.example/inference/go'),false);
+});
+
+test('TC11: provider URL requires HTTPS unless loopback',async()=>{
+ const env={AI_API_KEY:'server-secret',AI_BASE_URL:'http://example.com/v1'};
+ await assert.rejects(translate(base,{env,fetchImpl:async()=>{throw Error('must not call');}}),e=>e.status===500&&/HTTPS/.test(e.message));
+ let called=false;
+ await translate(base,{env:{...env,AI_BASE_URL:'http://127.0.0.1:11434/v1'},fetchImpl:async()=>{called=true;return {ok:true,json:async()=>({choices:[{message:{content:'ok'}}]})};}});
+ assert.equal(called,true);
+});
+
+test('TC12: HTTP status, validation, CSRF, rate limit and Russian parser errors',async()=>{
+ const server=createApp({env:{}}).listen(0,'127.0.0.1');
+ await new Promise(resolve=>server.once('listening',resolve));
+ const origin=`http://127.0.0.1:${server.address().port}`;
+ try{
+  let response=await fetch(`${origin}/api/status`);
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{ai:false,provider:'AI'});
+  response=await fetch(`${origin}/api/translate`,{method:'POST',headers:{'content-type':'application/json'},body:'{'});
+  assert.equal(response.status,400);assert.match((await response.json()).error,/JSON/);
+  response=await fetch(`${origin}/api/translate`,{method:'POST',headers:{'content-type':'application/json','sec-fetch-site':'cross-site'},body:JSON.stringify(base)});
+  assert.equal(response.status,403);
+  response=await fetch(`${origin}/api/translate`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...base,text:'x'.repeat(50000)})});
+  assert.equal(response.status,413);assert.match((await response.json()).error,/больш/i);
+  const request=()=>fetch(`${origin}/api/translate`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(base)});
+  for(let i=0;i<20;i++)assert.equal((await request()).status,503);
+  response=await request();assert.equal(response.status,429);assert.equal(response.headers.get('retry-after'),'60');
+ }finally{await new Promise(resolve=>server.close(resolve));}
+});
+
+test('TC13: report route has 15 honest demos and its own prompt',async()=>{
  const {reportExamples}=await import('../src/reportExamples.js');
  assert.equal(reportExamples.length,15);
  assert.equal(new Set(reportExamples.map(e=>e.input)).size,15);

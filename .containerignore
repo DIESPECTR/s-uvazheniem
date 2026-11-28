@@ -1,0 +1,9 @@
+.git
+.env
+.env.*
+.temp
+.quadcodeai
+.mcp.json
+node_modules
+dist
+meta
