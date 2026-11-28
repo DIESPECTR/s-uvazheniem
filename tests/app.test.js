@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {examples,modes,findExample} from '../src/examples.js';
-import {translate,validate,systemPrompt} from '../server/translate.js';
+import {translate,validate,systemPrompt,providerLabel} from '../server/translate.js';
 import {readHistory,saveHistory,readTheme} from '../src/storage.js';
 const base={text:'Не буду работать в субботу',mode:'boss',level:2};
 const env={AI_API_KEY:'server-secret',AI_BASE_URL:'https://mock.example/v1/',AI_MODEL:'test-model'};
@@ -58,4 +58,24 @@ test('TC7: Luna defaults and legacy model request contracts',async()=>{
    assert.ok(!('temperature' in request));assert.ok(!('max_tokens' in request));
   }
  }
+});
+
+test('TC8: OpenCode Go base URL adds required headers, model and errors',async()=>{
+ const goEnv={AI_API_KEY:'oc_sk_test',AI_BASE_URL:'https://opencode.ai/inference/go/openai/v1'};
+ let request;
+ const ok=async(url,options)=>{request={url,headers:options.headers,body:JSON.parse(options.body)};return {ok:true,json:async()=>({choices:[{message:{content:'Смогу вернуться к задаче в рабочее время.'}}]})};};
+ const result=await translate({...base,session:'ses_test-session-1234'},{env:goEnv,fetchImpl:ok});
+ assert.equal(result.source,'ai');
+ assert.equal(request.url,'https://opencode.ai/inference/go/openai/v1/chat/completions');
+ assert.equal(request.headers.Authorization,'Bearer oc_sk_test');
+ assert.equal(request.headers['x-opencode-session'],'ses_test-session-1234');
+ assert.equal(request.headers['User-Agent'],'s-uvazheniem/1.0');
+ assert.equal(request.body.model,'gpt-6-luna');
+ assert.equal(providerLabel(goEnv),'OpenCode Go');
+ assert.equal(providerLabel({AI_BASE_URL:'https://mock.example/v1'}),'AI');
+ await assert.rejects(translate(base,{env:goEnv,fetchImpl:async()=>({ok:false,status:403})}),e=>/ключ|подписк/i.test(e.message));
+ await translate(base,{env:goEnv,fetchImpl:ok});
+ assert.match(request.headers['x-opencode-session'],/^ses_.{8,}$/);
+ await translate(base,{env:{...goEnv,AI_BASE_URL:'https://mock.example/v1'},fetchImpl:ok});
+ assert.ok(!('x-opencode-session' in request.headers));
 });

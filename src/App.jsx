@@ -10,13 +10,13 @@ export default function App(){
  const [mode,setMode]=useState('colleagues');
  const [text,setText]=useState(examples.find(e=>e.id===13).input);
  const [level,setLevel]=useState(2),[result,setResult]=useState(null),[loading,setLoading]=useState(false),[error,setError]=useState('');
- const [ai,setAi]=useState(null),[theme,setTheme]=useState(readTheme),[history,setHistory]=useState(readHistory),[modal,setModal]=useState(null);
+ const [ai,setAi]=useState(null),[provider,setProvider]=useState('AI'),[theme,setTheme]=useState(readTheme),[history,setHistory]=useState(readHistory),[modal,setModal]=useState(null);
  const [toast,setToast]=useState(''),[expanded,setExpanded]=useState(false),[status,setStatus]=useState(0),[copied,setCopied]=useState(false);
- const requestRef=useRef(null),version=useRef(0),inputRef=useRef(null),toastTimer=useRef(null),copyTimer=useRef(null);
+ const requestRef=useRef(null),version=useRef(0),inputRef=useRef(null),toastTimer=useRef(null),copyTimer=useRef(null),sessionRef=useRef(`ses_${crypto.randomUUID()}`);
  const closeModal=useCallback(()=>setModal(null),[]);
  const notify=useCallback(message=>{setToast(message);clearTimeout(toastTimer.current);toastTimer.current=setTimeout(()=>setToast(''),4200);},[]);
  useEffect(()=>{document.body.dataset.theme=theme;saveTheme(theme);},[theme]);
- useEffect(()=>{const controller=new AbortController();fetch('/api/status',{signal:controller.signal}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>setAi(Boolean(data.ai))).catch(()=>{});return()=>controller.abort();},[]);
+ useEffect(()=>{const controller=new AbortController();fetch('/api/status',{signal:controller.signal}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{setAi(Boolean(data.ai));setProvider(data.provider||'AI');}).catch(()=>{});return()=>controller.abort();},[]);
  useEffect(()=>{if(!loading)return;setStatus(0);const timer=setInterval(()=>setStatus(s=>(s+1)%statuses.length),360);return()=>clearInterval(timer);},[loading]);
  useEffect(()=>()=>{requestRef.current?.abort();clearTimeout(toastTimer.current);clearTimeout(copyTimer.current);},[]);
  function cancel(){version.current++;requestRef.current?.abort();setLoading(false);setError('');setCopied(false);}
@@ -36,7 +36,7 @@ export default function App(){
    if(ai===false&&example&&action==='translate'){
     data={text:example.output,source:'demo',notice:'Готовый пример · уровень тона и альтернативы доступны с AI'};
    }else{
-    const response=await fetch('/api/translate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:sourceText,mode:sourceMode,level:sourceLevel,action,previous:result?.text||''}),signal:controller.signal});
+    const response=await fetch('/api/translate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:sourceText,mode:sourceMode,level:sourceLevel,action,previous:result?.text||'',session:sessionRef.current}),signal:controller.signal});
     data=await response.json();if(!response.ok)throw Error(data.error||'Не удалось выполнить перевод.');
    }
    if(id!==version.current)return;
@@ -63,7 +63,7 @@ export default function App(){
   <main>
    <section className="hero"><span className="eyebrow"><span className="dot"/>Корпоративная дипломатия как сервис</span><h1>С УВАЖЕНИЕМ.</h1><p>Профессиональная коммуникация для людей,<br className="mobile-break"/> которые <strong>уже заебались.</strong></p><p className="tagline">Ваши настоящие мысли не должны попадать в рабочий чат.</p></section>
    <section id="translator" aria-label="Корпоративный переводчик">
-    <div className="mode-caption"><span>С кем сегодня держим себя в руках?</span><button className="text-btn quick-example" onClick={randomExample}><RotateCw size={13}/>Ещё один пиздец</button><span className={`service-note ${ai?'online':''}`}><span className="status-dot"/>{ai===null?'Проверяем AI…':ai?'AI подключён':'Деморежим · 40 примеров'}</span></div>
+    <div className="mode-caption"><span>С кем сегодня держим себя в руках?</span><button className="text-btn quick-example" onClick={randomExample}><RotateCw size={13}/>Ещё один пиздец</button><span className={`service-note ${ai?'online':''}`}><span className="status-dot"/>{ai===null?'Проверяем AI…':ai?`${provider} подключён`:'Деморежим · 40 примеров'}</span></div>
     <div className="mode-tabs" role="group" aria-label="Режим перевода">{modes.map((m,i)=>{const Icon=modeIcons[i];return <button key={m.id} className={`mode-tab ${mode===m.id?'active':''}`} aria-pressed={mode===m.id} onClick={()=>changeMode(m.id)}><span className="mode-icon"><Icon size={17}/></span><span><b>{m.label}</b><small>{m.description}</small></span>{mode===m.id&&<span className="selected-dot"/>}</button>;})}</div>
     {isReverse&&<div className="warning"><Info size={13}/> {satireNotice}</div>}
     <div className="translator">

@@ -6,8 +6,8 @@ TYPE: note
 KIND: spec
 IMPL: src/App.jsx, src/components.jsx, src/storage.js, src/examples.js, src/styles.css, server/translate.js, server/index.js
 TESTS: tests/app.test.js
-TEST_RUN: 5 tests, 0.063s, 5/5 passed; production build passed (1.04s). Live: desktop 1440px, mobile 390px, 10/10 browser scenario checks passed; HTTP 200/400/403/429 passed. Logs: .temp/tests.log, .temp/build.log, .temp/http-checks.log.
-LIVE_LIMITS: Real AI-provider call requires AI_API_KEY and was not run. Native OS share sheet and print/PDF output were not exercised; card preview and copy/print controls are implemented.
+TEST_RUN: 7 tests, 0.33s, 7/7 passed; production build passed (2.6s). Live: desktop 1440px, mobile 390px, 10/10 browser scenario checks passed; HTTP 200/400/403/429 passed. Logs: .temp/tests.log, .temp/build.log, .temp/http-checks.log.
+LIVE_LIMITS: Real AI-provider call requires AI_API_KEY and was not run. A live OpenCode Go request was not run. Native OS share sheet and print/PDF output were not exercised; card preview and copy/print controls are implemented.
 
 ## Requirements
 - R1. Четыре режима, 40 заданных пар, три уровня тона. Без AI работают точные демопары с маркировкой; смена тона и альтернативы требуют AI.
@@ -20,6 +20,8 @@ LIVE_LIMITS: Real AI-provider call requires AI_API_KEY and was not run. Native O
 
 - R7. По умолчанию сервер использует gpt-6-luna с reasoning_effort=none и max_completion_tokens=1800, без temperature и max_tokens. AI_MODEL позволяет явно выбрать прежнюю модель; для неё сохраняются прежние параметры генерации. Реальный доступ к модели требует отдельной проверки с ключом.
 
+- R8. OpenCode Go подключается через OpenAI-совместимый AI_BASE_URL `https://opencode.ai/inference/go/openai/v1` и ключ `oc_sk_…`; новых переменных нет. Для Go-хоста сервер добавляет `x-opencode-session` (одна сессия на вкладку браузера), `User-Agent: s-uvazheniem/1.0` и отдельное сообщение при 401/403. `/api/status` возвращает провайдера, интерфейс показывает «OpenCode Go подключён». Другие OpenAI-совместимые провайдеры не получают Go-заголовки.
+
 ## Test cases
 - TC1 (R1): Проверить 40 уникальных пар, распределение 10/8/6/16 и точный fallback всех примеров.
 - TC2 (R2): Валидация, отсутствие ключа, mock AI, ошибки провайдера, пустой ответ и таймаут; HTTP лимит и безопасность.
@@ -30,6 +32,8 @@ LIVE_LIMITS: Real AI-provider call requires AI_API_KEY and was not run. Native O
 - TC6 (R6): В браузере проверить стартовую пару на ширинах 360/390 (ответ и маркировка заканчиваются на 730px), 4 режима и сатирическое предупреждение; произвольный ввод убирает превью, ошибка без ключа сохраняет ввод, случайный пример возвращает превью без фокуса textarea; мобильная кнопка переводит демопару и открывает действия. Проверено: обе темы без горизонтального переполнения, npm test 5/5, vite build 1.13s. Фактические viewport окон инструментов: 360×808 и 390×852.
 
 - TC7 (R7): Mock-provider проверка фактического JSON-запроса: дефолт Luna и её датированный вариант используют новые параметры без temperature/max_tokens; явно выбранная gpt-4o-mini сохраняет temperature/max_tokens без reasoning_effort/max_completion_tokens. Статус: тест написан, запуск ожидает настройки команды.
+
+- TC8 (R8): Mock-provider проверка Go-запроса: URL `/chat/completions`, Authorization и `User-Agent`, переданная и сгенерированная `x-opencode-session`, дефолтная модель gpt-6-luna, сообщение при 403, отсутствие Go-заголовка у обычного провайдера и метка `providerLabel`. Проверено: 7/7 тестов, production-сборка 2.6s. Живой запрос через Go не выполнялся.
 
 ## Deployment
 - Настроить AI_API_KEY на сервере для живого AI. Без ключа доступен честный деморежим.

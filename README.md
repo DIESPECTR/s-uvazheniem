@@ -17,6 +17,18 @@ Open http://localhost:3000. All 40 predefined examples work without an API key. 
 
 Create `.env` using `.env.example` and set the server-only `AI_API_KEY`. Restart the server. Optional `AI_BASE_URL` points to an OpenAI-compatible `/v1` API; `AI_MODEL` defaults to `gpt-6-luna`; set `AI_MODEL=gpt-4o-mini` to use the previous model. Luna requests use `reasoning_effort=none` and `max_completion_tokens=1800`. Never use a `VITE_` prefix for secrets. The new Luna contract test (TC7) has been written but not run, and no live provider call has been verified. Earlier test results predate this migration.
 
+### OpenCode Go
+
+Subscribe at [opencode.ai/console/go](https://opencode.ai/console/go), create a personal API key (`oc_sk_…`), and point the app at Go:
+
+```sh
+AI_API_KEY=oc_sk_...
+AI_BASE_URL=https://opencode.ai/inference/go/openai/v1
+AI_MODEL=gpt-6-luna
+```
+
+The server detects this base URL, adds the required `x-opencode-session` header (one per browser tab), and identifies itself with `User-Agent: s-uvazheniem/1.0`. The status note then reads "OpenCode Go подключён". A rejected key or expired subscription shows a specific error instead of a generic outage. Go is intended for OpenCode and similar coding agents and monitors traffic for abuse; this app is a single-owner deployment, and every visitor spends the same subscription allowance.
+
 ## Production
 
 ```sh
@@ -51,6 +63,6 @@ npm test
 npm run build
 ```
 
-Five focused tests cover all 40 demo pairs, validation, mocked AI success/failure/timeout and safe local history. Browser checks cover 1440px desktop and 390px mobile, dark theme, all four modes, history restore, card preview, HR offer and stale-request protection. HTTP checks cover 200/400/403/429 responses. Saved logs: `.temp/tests.log`, `.temp/build.log`, `.temp/http-checks.log`.
+Seven focused tests cover all 40 demo pairs, validation, mocked AI success/failure/timeout, the OpenCode Go request contract and safe local history. Browser checks cover 1440px desktop and 390px mobile, dark theme, all four modes, history restore, card preview, HR offer and stale-request protection. HTTP checks cover 200/400/403/429 responses. Saved logs: `.temp/tests.log`, `.temp/build.log`, `.temp/http-checks.log`.
 
 Requirements: `meta/docs/respect/app_req.md`. Plan: `meta/plans/implementation.md`. Component style sample: `style-guide.html` in development.

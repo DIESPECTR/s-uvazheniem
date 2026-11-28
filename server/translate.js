@@ -1,4 +1,8 @@
 import {findExample, modes} from '../src/examples.js';
+import {randomUUID} from 'node:crypto';
+const SESSION=/^ses_[A-Za-z0-9-]{8,80}$/;
+export const isOpenCodeGo = base => /opencode\.ai\/inference\/go(\/|$)/.test(base);
+export const providerLabel = (env=process.env) => isOpenCodeGo(env.AI_BASE_URL||'') ? 'OpenCode Go' : 'AI';
 export class ApiError extends Error { constructor(status,message){super(message);this.status=status;} }
 export function validate(body){
  if(!body || typeof body.text!=='string' || !body.text.trim())throw new ApiError(400,'Сначала напишите, что вы на самом деле думаете.');
@@ -15,23 +19,30 @@ export function systemPrompt(mode,level,action){
 В прямых режимах никакого мата. Чем абсурднее оригинал, тем смешнее контраст. ${action==='alternative'?'Дай новую формулировку, не повторяя предыдущую.':''}`;
 }
 export async function translate(body,{env=process.env,fetchImpl=fetch}={}){
- const {text,mode,level,action='translate',previous=''}=validate(body);
+ const {text,mode,level,action='translate',previous='',session}=validate(body);
  const fallback=findExample(text,mode);
  if(!env.AI_API_KEY){
   if(fallback && action==='translate') return {text:fallback.output,source:'demo',notice:'Готовый пример · уровень тона и альтернативы доступны с AI'};
   throw new ApiError(503,'AI пока не подключён. Все 40 готовых примеров работают бесплатно; для произвольного текста, смены тона и альтернатив нужен API-ключ на сервере.');
  }
  const model=env.AI_MODEL||'gpt-6-luna';
+ const base=(env.AI_BASE_URL||'https://api.openai.com/v1').replace(/\/$/,'');
+ const go=isOpenCodeGo(base);
+ const headers={'Content-Type':'application/json',Authorization:`Bearer ${env.AI_API_KEY}`,'User-Agent':'s-uvazheniem/1.0'};
+ if(go)headers['x-opencode-session']=SESSION.test(session||'')?session:`ses_${randomUUID()}`;
  // Luna supports no-reasoning requests for low-latency text rewriting.
  const generation=model==='gpt-6-luna'||model.startsWith('gpt-6-luna-')
   ? {reasoning_effort:'none',max_completion_tokens:1800}
   : {temperature:action==='alternative'?0.9:0.65,max_tokens:1800};
  try{
-  const response=await fetchImpl(`${(env.AI_BASE_URL||'https://api.openai.com/v1').replace(/\/$/,'')}/chat/completions`,{
-   method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${env.AI_API_KEY}`},signal:AbortSignal.timeout(25000),
+  const response=await fetchImpl(`${base}/chat/completions`,{
+   method:'POST',headers,signal:AbortSignal.timeout(25000),
    body:JSON.stringify({model,...generation,messages:[{role:'system',content:systemPrompt(mode,level,action)},{role:'user',content:text},...(action==='alternative'&&typeof previous==='string'?[{role:'assistant',content:previous.slice(0,12000)},{role:'user',content:'Переформулируй иначе, сохранив смысл оригинала.'}]:[])]})
   });
-  if(!response.ok)throw new ApiError(502,'AI-сервис временно недоступен. Попробуйте ещё раз.');
+  if(!response.ok){
+   if(go&&(response.status===401||response.status===403))throw new ApiError(502,'OpenCode Go отклонил ключ или подписку. Проверьте AI_API_KEY и активную подписку Go.');
+   throw new ApiError(502,'AI-сервис временно недоступен. Попробуйте ещё раз.');
+  }
   const data=await response.json();const result=data.choices?.[0]?.message?.content;
   if(typeof result!=='string'||!result.trim())throw new ApiError(502,'AI вернул пустой ответ. Попробуйте другую формулировку.');
   return {text:result.trim(),source:'ai'};
