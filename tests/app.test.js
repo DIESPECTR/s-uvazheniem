@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {examples,modes,findExample} from '../src/examples.js';
-import {translate,validate,systemPrompt,providerLabel} from '../server/translate.js';
+import {examples,modes,findExample,textForModeSwitch} from '../src/examples.js';
+import {translate,validate,systemPrompt,providerLabel,isOpenCodeGo} from '../server/translate.js';
+import {createApp} from '../server/index.js';
 import {readHistory,saveHistory,readTheme} from '../src/storage.js';
 const base={text:'Не буду работать в субботу',mode:'boss',level:2};
 const env={AI_API_KEY:'server-secret',AI_BASE_URL:'https://mock.example/v1/',AI_MODEL:'test-model'};
@@ -80,4 +81,47 @@ test('TC8: OpenCode Go base URL adds required headers, model and errors',async()
  assert.match(request.headers['x-opencode-session'],/^ses_[A-Za-z0-9-]{8,80}$/);
  await translate(base,{env:{...goEnv,AI_BASE_URL:'https://mock.example/v1'},fetchImpl:ok});
  assert.ok(!('x-opencode-session' in request.headers));
+});
+
+test('TC9: switching mode keeps custom text and replaces a preset',()=>{
+ const custom='Мой произвольный текст';
+ assert.equal(textForModeSwitch(custom,'boss','hr'),custom);
+ const old=examples.find(e=>e.mode==='boss');
+ const next=examples.find(e=>e.mode==='hr');
+ assert.equal(textForModeSwitch(old.input,'boss','hr'),next.input);
+});
+
+test('TC10: OpenCode Go detection is exact and case-insensitive',()=>{
+ assert.equal(isOpenCodeGo('HTTPS://OPENCODE.AI/inference/go/openai/v1'),true);
+ assert.equal(isOpenCodeGo('https://opencode.ai/inference/go/openai/v1'),true);
+ assert.equal(isOpenCodeGo('https://gateway.example/opencode.ai/inference/go'),false);
+ assert.equal(isOpenCodeGo('https://opencode.ai.evil.example/inference/go'),false);
+});
+
+test('TC11: provider URL requires HTTPS unless loopback',async()=>{
+ const env={AI_API_KEY:'server-secret',AI_BASE_URL:'http://example.com/v1'};
+ await assert.rejects(translate(base,{env,fetchImpl:async()=>{throw Error('must not call');}}),e=>e.status===500&&/HTTPS/.test(e.message));
+ let called=false;
+ await translate(base,{env:{...env,AI_BASE_URL:'http://127.0.0.1:11434/v1'},fetchImpl:async()=>{called=true;return {ok:true,json:async()=>({choices:[{message:{content:'ok'}}]})};}});
+ assert.equal(called,true);
+});
+
+test('TC12: HTTP status, validation, CSRF, rate limit and Russian parser errors',async()=>{
+ const server=createApp({env:{}}).listen(0,'127.0.0.1');
+ await new Promise(resolve=>server.once('listening',resolve));
+ const origin=`http://127.0.0.1:${server.address().port}`;
+ try{
+  let response=await fetch(`${origin}/api/status`);
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{ai:false,provider:'AI'});
+  response=await fetch(`${origin}/api/translate`,{method:'POST',headers:{'content-type':'application/json'},body:'{'});
+  assert.equal(response.status,400);assert.match((await response.json()).error,/JSON/);
+  response=await fetch(`${origin}/api/translate`,{method:'POST',headers:{'content-type':'application/json','sec-fetch-site':'cross-site'},body:JSON.stringify(base)});
+  assert.equal(response.status,403);
+  response=await fetch(`${origin}/api/translate`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...base,text:'x'.repeat(50000)})});
+  assert.equal(response.status,413);assert.match((await response.json()).error,/больш/i);
+  const request=()=>fetch(`${origin}/api/translate`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(base)});
+  for(let i=0;i<20;i++)assert.equal((await request()).status,503);
+  response=await request();assert.equal(response.status,429);assert.equal(response.headers.get('retry-after'),'60');
+ }finally{await new Promise(resolve=>server.close(resolve));}
 });

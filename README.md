@@ -15,7 +15,7 @@ Open http://localhost:3000. All 40 predefined examples work without an API key. 
 
 ## Enable AI
 
-Create `.env` using `.env.example` and set the server-only `AI_API_KEY`. Restart the server. Optional `AI_BASE_URL` points to an OpenAI-compatible `/v1` API; `AI_MODEL` defaults to `gpt-6-luna`; set `AI_MODEL=gpt-4o-mini` to use the previous model. Luna requests use `reasoning_effort=none` and `max_completion_tokens=1800`. Never use a `VITE_` prefix for secrets. `npm test` passes 7/7, but no live provider call has been verified.
+Create `.env` using `.env.example` and set the server-only `AI_API_KEY`. Restart the server. Optional `AI_BASE_URL` points to an OpenAI-compatible `/v1` API; `AI_MODEL` defaults to `gpt-6-luna`; set `AI_MODEL=gpt-4o-mini` to use the previous model. Luna requests use `reasoning_effort=none` and `max_completion_tokens=1800`. Never use a `VITE_` prefix for secrets. `npm test` passes 11/11 in the container, but no live provider call has been verified.
 
 ### OpenCode Go
 
@@ -27,7 +27,7 @@ AI_BASE_URL=https://opencode.ai/inference/go/openai/v1
 AI_MODEL=gpt-6-luna
 ```
 
-The server detects this base URL, adds the required `x-opencode-session` header (one per page load), and identifies itself with `User-Agent: s-uvazheniem/1.0`. The status note then reads "OpenCode Go подключён". A rejected key or expired subscription shows a specific error instead of a generic outage. Go is intended for OpenCode and similar coding agents and monitors traffic for abuse; this app is a single-owner deployment, and every visitor spends the same subscription allowance.
+The server detects this base URL, adds the required `x-opencode-session` header (one per page load), and identifies itself with `User-Agent: s-uvazheniem/1.0`. The status note then reads "OpenCode Go настроен". A rejected key or expired subscription shows a specific error instead of a generic outage. Go is intended for OpenCode and similar coding agents and monitors traffic for abuse; this app is a single-owner deployment, and every visitor spends the same subscription allowance.
 
 ## Production
 
@@ -42,11 +42,11 @@ Use `TRUST_PROXY=1` only behind exactly one trusted reverse proxy. The rate limi
 
 ## GitHub and deployment handoff
 
-Publication and the collaborator invitation are pending; this repository has not yet been uploaded to GitHub.
+The repository is published on GitHub. Deployment and the collaborator invitation remain separate tasks.
 
 After publishing, the owner should open **Settings → Collaborators → Add people**, select **cxrtisxl**, and grant write access (the default collaborator access for a personal repository). The collaborator must accept the invitation. Hosting access is configured separately; GitHub write access alone does not grant access to a hosting account.
 
-For deployment, cxrtisxl should connect the repository to a Node.js 22+ service, configure the build/start commands above, and add `AI_API_KEY` directly in the host's secret settings. Do not share keys through chat, source files, or commits. Set `AI_MODEL` explicitly after verifying provider access and request compatibility; the GPT-6 Luna request wiring is implemented, but its new contract test and live-provider verification are still pending.
+For deployment, cxrtisxl should connect the repository to a Node.js 22+ service, configure the build/start commands above, and add `AI_API_KEY` directly in the host's secret settings. Do not share keys through chat, source files, or commits. Set `AI_MODEL` explicitly after verifying provider access and request compatibility; the GPT-6 Luna request wiring and mocked contract test are implemented, but live-provider verification is still pending.
 
 Never publish `.env`, `.temp`, `.quadcodeai`, `.mcp.json`, credentials, or local logs. If a GitHub token was exposed in chat, revoke it at https://github.com/settings/tokens and configure replacement authentication through a secure local login or secret environment variable. Never put a token in the git remote URL.
 
@@ -58,11 +58,14 @@ The share card is an HTML preview: screenshot it for Stories, print/save as PDF,
 
 ## Checks
 
+Run tests in the container, as described in `AGENTS.md`:
+
 ```sh
-npm test
-npm run build
+podman run --rm --security-opt label=disable \
+  -v "$PWD":/app:ro -v /app/node_modules -w /app \
+  docker.io/library/node:22-slim sh -c 'npm ci && npm test'
 ```
 
-Seven focused tests cover all 40 demo pairs, validation, mocked AI success/failure/timeout, the OpenCode Go request contract and safe local history. Browser checks cover 1440px desktop and 390px mobile, dark theme, all four modes, history restore, card preview, HR offer and stale-request protection. HTTP checks cover 200/400/403/429 responses. Saved logs: `.temp/tests.log`, `.temp/build.log`, `.temp/http-checks.log`.
+Use `./container.sh start` for a production build and run. Eleven focused tests cover all 40 demo pairs, validation, mocked AI success/failure/timeout, the OpenCode Go request contract, safe local history, mode-switch text handling, provider URL safety and HTTP status/validation/CSRF/rate-limit/error responses. Browser checks for desktop, mobile, dark theme, print and history are manual.
 
 Requirements: `meta/docs/respect/app_req.md`. Plan: `meta/plans/implementation.md`. Component style sample: `style-guide.html` in development.

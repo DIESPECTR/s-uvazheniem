@@ -1,9 +1,19 @@
 import {findExample, modes} from '../src/examples.js';
 import {randomUUID} from 'node:crypto';
 const SESSION=/^ses_[A-Za-z0-9-]{8,80}$/;
-export const isOpenCodeGo = base => /opencode\.ai\/inference\/go(\/|$)/.test(base);
+export const isOpenCodeGo = base => {
+ try { const url=new URL(base); return url.hostname.toLowerCase()==='opencode.ai' && /^\/inference\/go(\/|$)/i.test(url.pathname); }
+ catch { return false; }
+};
 export const providerLabel = (env=process.env) => isOpenCodeGo(env.AI_BASE_URL||'') ? 'OpenCode Go' : 'AI';
 export class ApiError extends Error { constructor(status,message){super(message);this.status=status;} }
+function providerBase(value){
+ const raw=(value||'https://api.openai.com/v1').replace(/\/$/,'');
+ let url;try{url=new URL(raw);}catch{throw new ApiError(500,'AI_BASE_URL указан неверно. Проверьте адрес провайдера.');}
+ const loopback=['localhost','127.0.0.1','[::1]'].includes(url.hostname.toLowerCase());
+ if(url.protocol!=='https:'&&!(url.protocol==='http:'&&loopback))throw new ApiError(500,'AI_BASE_URL должен использовать HTTPS. HTTP разрешён только для локального провайдера.');
+ return raw;
+}
 export function validate(body){
  if(!body || typeof body.text!=='string' || !body.text.trim())throw new ApiError(400,'Сначала напишите, что вы на самом деле думаете.');
  if(body.text.length>6000)throw new ApiError(400,'Сообщение слишком длинное. Максимум — 6000 символов.');
@@ -26,7 +36,7 @@ export async function translate(body,{env=process.env,fetchImpl=fetch}={}){
   throw new ApiError(503,'AI пока не подключён. Все 40 готовых примеров работают бесплатно; для произвольного текста, смены тона и альтернатив нужен API-ключ на сервере.');
  }
  const model=env.AI_MODEL||'gpt-6-luna';
- const base=(env.AI_BASE_URL||'https://api.openai.com/v1').replace(/\/$/,'');
+ const base=providerBase(env.AI_BASE_URL);
  const go=isOpenCodeGo(base);
  const headers={'Content-Type':'application/json',Authorization:`Bearer ${env.AI_API_KEY}`,'User-Agent':'s-uvazheniem/1.0'};
  if(go)headers['x-opencode-session']=SESSION.test(session||'')?session:`ses_${randomUUID()}`;

@@ -4,7 +4,7 @@
 
 Never run `node`, `npm`, or `npx` on the host — including `npm test`. Use Podman.
 
-Tests (from the repo root; verified 7/7):
+Tests (from the repo root; verified 11/11):
 
 ```sh
 podman run --rm --security-opt label=disable \
@@ -29,7 +29,7 @@ App: http://localhost:3000.
 - `server/index.js` — Express 5 API and serving. `--production` or `NODE_ENV=production` serves `dist`; otherwise Vite runs in middleware mode.
 - `server/translate.js` — validation, prompt, provider request. OpenCode Go is detected from `AI_BASE_URL`.
 - `src/App.jsx` — the entire client UI; `src/examples.js` has the 4 modes and all 40 demo pairs.
-- `tests/app.test.js` — single `node --test` file, 7 top-level tests named TC1–TC8 (no TC4–TC6; those are manual browser checks).
+- `tests/app.test.js` — single `node --test` file, 11 top-level tests named TC1–TC3 and TC7–TC12 (no TC4–TC6; those are manual browser checks).
 - `meta/docs/respect/app_req.md` — requirement and test map; `meta/plans/implementation.md` — implementation plan. Update both when behavior changes.
 
 Code is deliberately terse (compact one-liners, no formatter config). Match the surrounding files instead of reformatting them.
