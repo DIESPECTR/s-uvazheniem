@@ -2,22 +2,22 @@
 
 ## Run Node only in the container
 
-Never run `node`, `npm`, or `npx` on the host — including `npm test`. Use Podman.
+Never run `node`, `npm`, or `npx` on the host — including `npm test`. Use Docker.
 
 Tests (from the repo root; verified 12/12):
 
 ```sh
-podman run --rm --security-opt label=disable \
+docker run --rm --security-opt label=disable \
   -v "$PWD":/app:ro -v /app/node_modules -w /app \
-  docker.io/library/node:22-slim sh -c 'npm ci && npm test'
+  node:22-slim sh -c 'npm ci && npm test'
 ```
 
-The repo mount is read-only and `node_modules` is a throwaway volume. `--security-opt label=disable` is required on Fedora SELinux, matching `container.sh`.
+The repo mount is read-only and `node_modules` is a throwaway volume. `--security-opt label=disable` is required on Fedora SELinux for this bind mount.
 
 Run or rebuild the app:
 
 ```sh
-./container.sh start   # npm ci && npm run build && npm start in Podman
+./container.sh start   # build Dockerfile image and run it in Docker
 ./container.sh logs    # first build takes ~1 min
 ./container.sh stop
 ```

@@ -72,9 +72,9 @@ The share card is an HTML preview: screenshot it for Stories, print/save as PDF,
 Run tests in the container, as described in `AGENTS.md`:
 
 ```sh
-podman run --rm --security-opt label=disable \
+docker run --rm --security-opt label=disable \
   -v "$PWD":/app:ro -v /app/node_modules -w /app \
-  docker.io/library/node:22-slim sh -c 'npm ci && npm test'
+  node:22-slim sh -c 'npm ci && npm test'
 ```
 
 Use `./container.sh start` for a production build and run. Twelve focused tests cover all 55 demo pairs, validation, mocked AI success/failure/timeout, the OpenCode Go request contract, safe local history, mode-switch text handling, provider URL safety and HTTP status/validation/CSRF/rate-limit/error responses. Browser checks for desktop, mobile, dark theme, print and history are manual.
