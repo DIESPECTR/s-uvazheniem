@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {examples,modes,findExample,textForModeSwitch} from '../src/examples.js';
+import {examples,modes,findExample,textForModeSwitch,demoForMode} from '../src/examples.js';
 import {translate,validate,systemPrompt,providerLabel,isOpenCodeGo} from '../server/translate.js';
 import {createApp} from '../server/index.js';
 import {readHistory,saveHistory,readTheme} from '../src/storage.js';
@@ -87,8 +87,7 @@ test('TC9: switching mode keeps custom text and replaces a preset',()=>{
  const custom='Мой произвольный текст';
  assert.equal(textForModeSwitch(custom,'boss','hr'),custom);
  const old=examples.find(e=>e.mode==='boss');
- const next=examples.find(e=>e.mode==='hr');
- assert.equal(textForModeSwitch(old.input,'boss','hr'),next.input);
+ assert.equal(textForModeSwitch(old.input,'boss','hr'),demoForMode('hr').input);
 });
 
 test('TC10: OpenCode Go detection is exact and case-insensitive',()=>{
@@ -124,4 +123,27 @@ test('TC12: HTTP status, validation, CSRF, rate limit and Russian parser errors'
   for(let i=0;i<20;i++)assert.equal((await request()).status,503);
   response=await request();assert.equal(response.status,429);assert.equal(response.headers.get('retry-after'),'60');
  }finally{await new Promise(resolve=>server.close(resolve));}
+});
+
+test('TC13: report route has 15 honest demos and its own prompt',async()=>{
+ const {reportExamples}=await import('../src/reportExamples.js');
+ assert.equal(reportExamples.length,15);
+ assert.equal(new Set(reportExamples.map(e=>e.input)).size,15);
+ for(const e of reportExamples){
+  const response=await translate({target:'report',text:e.input},{env:{}});
+  assert.equal(response.source,'demo');assert.equal(response.text,e.output);assert.match(response.notice,/не AI/);
+ }
+ const body={...base,target:'report',action:'translate'};
+ assert.throws(()=>validate({...body,target:null}),e=>e.status===400);
+ assert.throws(()=>validate({...body,action:'alternative'}),e=>e.status===400);
+ await assert.rejects(translate(body,{env:{}}),e=>e.status===503);
+ const prompts=[];
+ const fetchImpl=async(_url,options)=>{const {model,messages}=JSON.parse(options.body);assert.equal(model,'gpt-6-luna');assert.equal(messages[0].role,'system');prompts.push(messages[0].content);assert.equal(messages[1].content,base.text);return {ok:true,json:async()=>({choices:[{message:{content:'Формулировка'}}]})};};
+ const provider={env:{AI_API_KEY:'mock-only'},fetchImpl};
+ assert.equal((await translate(body,provider)).source,'ai');
+ assert.equal((await translate({...base,target:'chat'},provider)).source,'ai');
+ assert.notEqual(prompts[0],prompts[1]);
+ assert.match(prompts[0],/Я\.БЛАН/);assert.match(prompts[0],/не выдумывай действия/);assert.match(prompts[1],/меняй только тон/);
+ const fallback=await translate({target:'report',text:reportExamples[0].input},{env,fetchImpl:async()=>({ok:false})});
+ assert.equal(fallback.source,'demo');assert.match(fallback.notice,/AI недоступен/);
 });

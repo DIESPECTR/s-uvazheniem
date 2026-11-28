@@ -11,11 +11,11 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. All 40 predefined examples work without an API key. Demo results are explicitly labelled. Custom input, tone changes, alternatives and arbitrary reverse translation require AI; the app never pretends a preset is AI-generated.
+Open http://localhost:3000. All 55 predefined examples work without an API key. Demo results are explicitly labelled. Custom input, tone changes, alternatives and arbitrary reverse translation require AI; the app never pretends a preset is AI-generated.
 
 ## Enable AI
 
-Create `.env` using `.env.example` and set the server-only `AI_API_KEY`. Restart the server. Optional `AI_BASE_URL` points to an OpenAI-compatible `/v1` API; `AI_MODEL` defaults to `gpt-6-luna`; set `AI_MODEL=gpt-4o-mini` to use the previous model. Luna requests use `reasoning_effort=none` and `max_completion_tokens=1800`. Never use a `VITE_` prefix for secrets. `npm test` passes 11/11 in the container, but no live provider call has been verified.
+Create `.env` using `.env.example` and set the server-only `AI_API_KEY`. Restart the server. Optional `AI_BASE_URL` points to an OpenAI-compatible `/v1` API; `AI_MODEL` defaults to `gpt-6-luna`; set `AI_MODEL=gpt-4o-mini` to use the previous model. Luna requests use `reasoning_effort=none` and `max_completion_tokens=1800`. Never use a `VITE_` prefix for secrets. `npm test` passes 12/12 in the container, but no live provider call has been verified.
 
 ### OpenCode Go
 
@@ -28,6 +28,17 @@ AI_MODEL=gpt-6-luna
 ```
 
 The server detects this base URL, adds the required `x-opencode-session` header (one per page load), and identifies itself with `User-Agent: s-uvazheniem/1.0`. The status note then reads "OpenCode Go настроен". A rejected key or expired subscription shows a specific error instead of a generic outage. Go is intended for OpenCode and similar coding agents and monitors traffic for abuse; this app is a single-owner deployment, and every visitor spends the same subscription allowance.
+## Railway — handoff to Yan
+
+1. Railway → New Project → Deploy from GitHub repo → `DIESPECTR/s-uvazheniem`, branch `main`. Leave the root directory at `/`. The root Dockerfile handles Node 22, installation, Vite build and production startup; no custom build/start commands are needed. No database or volume is required.
+2. Service → **Variables**: add `AI_API_KEY` (the OpenAI secret key) and `AI_MODEL=gpt-6-luna` for both translators (verify provider access on staging first). Optional `AI_BASE_URL=https://api.openai.com/v1` is already the server default. Do not use `OPENAI_API_KEY` or any `VITE_` key: this application reads `AI_API_KEY`.
+3. Deploy, then Settings → Networking → **Generate Domain** for the HTTPS URL. Railway supplies `PORT`; do not hardcode it. `NODE_ENV=production` is already set in the image.
+
+For the standard direct Railway public endpoint behind one trusted reverse proxy, set `TRUST_PROXY=1` so the existing IP limiter distinguishes users. Recheck the proxy chain before adding another proxy/CDN; do not enable arbitrary proxy trust. Start with one replica (the rate limiter is in memory).
+
+Optional Railway healthcheck path: `/api/status`. It returns HTTP 200 without an API key; `ai:true` only means a key is configured, not that OpenAI has accepted it. After deployment, translate a custom phrase not in the demo library and confirm the result is AI-generated. The Docker image, Railway deployment and live OpenAI access have not been exercised in this environment (Docker is unavailable).
+
+Both modes use the same `AI_MODEL`, with different server-side system prompts. The sample and code default to `gpt-6-luna`. An existing Railway override takes precedence; a successful mock request does not establish live model access.
 
 ## Production
 
@@ -42,9 +53,9 @@ Use `TRUST_PROXY=1` only behind exactly one trusted reverse proxy. The rate limi
 
 ## GitHub and deployment handoff
 
-The repository is published on GitHub. Deployment and the collaborator invitation remain separate tasks.
+Source code is published at https://github.com/DIESPECTR/s-uvazheniem; this fork is at https://github.com/al-bashkir/s-uvazheniem. Deployment and the collaborator invitation remain separate tasks.
 
-After publishing, the owner should open **Settings → Collaborators → Add people**, select **cxrtisxl**, and grant write access (the default collaborator access for a personal repository). The collaborator must accept the invitation. Hosting access is configured separately; GitHub write access alone does not grant access to a hosting account.
+**cxrtisxl** has been invited with **write** access; the invitation is pending acceptance. Hosting access is configured separately; GitHub write access alone does not grant access to a hosting account. The application itself has not been deployed to a public hosting service.
 
 For deployment, cxrtisxl should connect the repository to a Node.js 22+ service, configure the build/start commands above, and add `AI_API_KEY` directly in the host's secret settings. Do not share keys through chat, source files, or commits. Set `AI_MODEL` explicitly after verifying provider access and request compatibility; the GPT-6 Luna request wiring and mocked contract test are implemented, but live-provider verification is still pending.
 
@@ -66,6 +77,6 @@ podman run --rm --security-opt label=disable \
   docker.io/library/node:22-slim sh -c 'npm ci && npm test'
 ```
 
-Use `./container.sh start` for a production build and run. Eleven focused tests cover all 40 demo pairs, validation, mocked AI success/failure/timeout, the OpenCode Go request contract, safe local history, mode-switch text handling, provider URL safety and HTTP status/validation/CSRF/rate-limit/error responses. Browser checks for desktop, mobile, dark theme, print and history are manual.
+Use `./container.sh start` for a production build and run. Twelve focused tests cover all 55 demo pairs, validation, mocked AI success/failure/timeout, the OpenCode Go request contract, safe local history, mode-switch text handling, provider URL safety and HTTP status/validation/CSRF/rate-limit/error responses. Browser checks for desktop, mobile, dark theme, print and history are manual.
 
 Requirements: `meta/docs/respect/app_req.md`. Plan: `meta/plans/implementation.md`. Component style sample: `style-guide.html` in development.

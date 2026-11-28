@@ -4,7 +4,7 @@
 
 Never run `node`, `npm`, or `npx` on the host — including `npm test`. Use Podman.
 
-Tests (from the repo root; verified 11/11):
+Tests (from the repo root; verified 12/12):
 
 ```sh
 podman run --rm --security-opt label=disable \
@@ -28,15 +28,15 @@ App: http://localhost:3000.
 
 - `server/index.js` — Express 5 API and serving. `--production` or `NODE_ENV=production` serves `dist`; otherwise Vite runs in middleware mode.
 - `server/translate.js` — validation, prompt, provider request. OpenCode Go is detected from `AI_BASE_URL`.
-- `src/App.jsx` — the entire client UI; `src/examples.js` has the 4 modes and all 40 demo pairs.
-- `tests/app.test.js` — single `node --test` file, 11 top-level tests named TC1–TC3 and TC7–TC12 (no TC4–TC6; those are manual browser checks).
+- `src/App.jsx` — the entire client UI; `src/examples.js` has the 4 chat modes and 40 demo pairs; `src/reportExamples.js` has 15 report demos.
+- `tests/app.test.js` — single `node --test` file, 12 top-level tests named TC1–TC3 and TC7–TC13 (no TC4–TC6; those are manual browser checks).
 - `meta/docs/respect/app_req.md` — requirement and test map; `meta/plans/implementation.md` — implementation plan. Update both when behavior changes.
 
 Code is deliberately terse (compact one-liners, no formatter config). Match the surrounding files instead of reformatting them.
 
 ## Behavior to preserve
 
-- All 40 demo pairs work without a key; never present a preset as AI output.
+- All 55 demo pairs (40 chat, 15 report) work without a key; never present a preset as AI output.
 - `.env` is server-only: `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL`. Never prefix secrets with `VITE_`. `.env` is ignored; `.env.example` contains placeholders only.
 - Go preset: `AI_BASE_URL=https://opencode.ai/inference/go/openai/v1`. The server adds `x-opencode-session` and a real `User-Agent`; 401/403 must surface to the user, including for preset input.
 - Default model `gpt-6-luna` uses `reasoning_effort: "none"` and `max_completion_tokens`; other models keep `temperature` and `max_tokens`.
