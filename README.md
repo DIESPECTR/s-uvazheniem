@@ -1,6 +1,12 @@
 # С УВАЖЕНИЕМ.
 
-Russian satirical corporate translator. React 19 + Vite + Express. No account, payment, analytics, or message database.
+Universal Russian message translator with independent corporate satire and reverse translation. React 19 + Vite + Express. No account, payment, analytics, or message database.
+
+Version 2.0 adds a default polite translator for seven recipient categories. The reference-based screen uses two-column recipient tiles (including a neighbor shortcut), then input, translate and result in one column. Work roles and the previous corporate controls remain in the work settings. Other recipients accept a required custom description; every category supports optional context, including a child’s age. Existing history and theme keys are preserved.
+
+New API: `{target:"polite",text,recipient,recipientDetail?,workRole?,action?}`. Recipient IDs: `work`, `clients`, `partner`, `family`, `children`, `school`, `other`. Description is at most 160 characters and required for `other`. Work roles: `colleagues`, `boss`, `subordinate`, `hr`. Actions: `translate`, `alternative`. Context is passed as user data to a dedicated prompt. Legacy `chat`/`report` requests and requests without `target` retain their contracts. There are 11 new labelled demos alongside all 55 original demos; arbitrary translations still require the server AI key.
+
+This update is local and has not been published. No Telegram bot settings, remote repository URL or production variables were changed. The repository contains the web app, not a Bot API/webhook implementation; real Telegram WebView and native clipboard verification remain release checks.
 
 ## Run locally
 
@@ -11,7 +17,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. All 40 predefined examples work without an API key. Demo results are explicitly labelled. Custom input, tone changes, alternatives and arbitrary reverse translation require AI; the app never pretends a preset is AI-generated.
+Open http://localhost:3000. All 66 predefined examples (40 legacy chat, 15 Я.БЛАН and 11 polite) work without an API key when their recipient context matches. Demo results are explicitly labelled. Custom input, tone changes, alternatives and arbitrary reverse translation require AI; the app never pretends a preset is AI-generated.
 
 ## Enable AI
 

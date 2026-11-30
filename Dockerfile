@@ -14,7 +14,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
 COPY server ./server
 # The translator imports the shared demo library at runtime.
-COPY src/examples.js src/reportExamples.js ./src/
+COPY src/examples.js src/reportExamples.js src/recipients.js ./src/
 USER node
 EXPOSE 3000
 CMD ["node", "server/index.js", "--production"]
