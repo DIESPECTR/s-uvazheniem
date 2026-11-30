@@ -1,5 +1,5 @@
 import React,{useState,useEffect,useRef,useCallback} from 'react';
-import {BriefcaseBusiness,Users,Building2,Languages,Sun,Moon,History,MessageCircle,Sparkles,ArrowRight,ArrowLeftRight,Copy,Check,ShieldCheck,LockKeyhole,Trash2,SlidersHorizontal,RotateCw,Share2,LoaderCircle,ChevronRight,Heart,Info,Zap,House,GraduationCap,Baby,Volume2,Pencil} from 'lucide-react';
+import {BriefcaseBusiness,Users,Building2,Languages,Sun,Moon,History,MessageCircle,Sparkles,ArrowRight,ArrowLeftRight,Copy,Check,ShieldCheck,LockKeyhole,Trash2,SlidersHorizontal,RotateCw,Share2,LoaderCircle,ChevronRight,Heart,Info,Zap,House,GraduationCap,Handshake,Volume2,Pencil} from 'lucide-react';
 import {recipients,workRoles,politeExamples,findPoliteExample} from './recipients.js';
 import {modes,examples,findExample} from './examples.js';
 import {reportDemo,reportExamples,findReportExample} from './reportExamples.js';
@@ -10,7 +10,7 @@ const recipientTiles=[
  {id:'partner',label:'Партнёр',Icon:Heart},
  {id:'family',label:'Родители',Icon:House},
  {id:'school',label:'Школа',Icon:GraduationCap},
- {id:'children',label:'Дети',Icon:Baby},
+ {id:'friends',label:'Друзья',Icon:Handshake},
  {id:'clients',label:'Клиенты',Icon:MessageCircle},
  {id:'neighbors',recipient:'other',detail:'Сосед сверху',label:'Соседи',Icon:Volume2},
  {id:'other',label:'Свой вариант',Icon:Pencil},
@@ -125,7 +125,7 @@ export default function App(){
       return <button key={tile.id} type="button" data-recipient={tile.id} aria-pressed={selected} onClick={()=>chooseRecipient(tile)}><tile.Icon size={18}/><span>{tile.label}</span>{selected&&<Check size={14} className="tile-check"/>}</button>;
      })}</div>
      {isPolite&&recipient==='work'&&<div className="recipient-controls"><label htmlFor="work-role">Кому на работе?<select id="work-role" value={workRole} onChange={e=>changeWorkRole(e.target.value)}>{workRoles.map(r=><option key={r.id} value={r.id}>{r.label}</option>)}</select></label></div>}
-     {isPolite&&(recipient==='other'?<div className="recipient-controls"><label htmlFor="recipient-detail">Кто именно?<input id="recipient-detail" ref={recipientRef} value={recipientDetail} maxLength={160} required placeholder="Например, сосед сверху" onChange={e=>changeContext(e.target.value)}/></label></div>:<details className="recipient-extra"><summary>Уточнить адресата{recipientDetail?' · '+recipientDetail:''}</summary><div className="recipient-controls"><label htmlFor="recipient-detail">Кто именно? (необязательно)<input id="recipient-detail" value={recipientDetail} maxLength={160} placeholder={recipient==='children'?'Например, сын, 7 лет':recipient==='school'?'Например, родитель ученика':recipient==='family'?'Например, мама':'Кому и в какой ситуации'} onChange={e=>changeContext(e.target.value)}/></label></div></details>)}
+     {isPolite&&(recipient==='other'?<div className="recipient-controls"><label htmlFor="recipient-detail">Кто именно?<input id="recipient-detail" ref={recipientRef} value={recipientDetail} maxLength={160} required placeholder="Например, сосед сверху" onChange={e=>changeContext(e.target.value)}/></label></div>:<details className="recipient-extra"><summary>Уточнить адресата{recipientDetail?' · '+recipientDetail:''}</summary><div className="recipient-controls"><label htmlFor="recipient-detail">Кто именно? (необязательно)<input id="recipient-detail" value={recipientDetail} maxLength={160} placeholder={recipient==='school'?'Например, родитель ученика':recipient==='family'?'Например, мама':'Кому и в какой ситуации'} onChange={e=>changeContext(e.target.value)}/></label></div></details>)}
     </section>}
     {!isReport&&!isReverse&&recipient==='work'&&<details className="work-settings" open={!isPolite||undefined}><summary>Прежние рабочие настройки {isPolite?'':'· включены'}</summary><p>Корпоративный стиль, HR, коллеги и начальство. Настройки применяются только к рабочему переводу.</p><button className="secondary" aria-pressed={isPolite} onClick={usePoliteStyle}>Обычный вежливый тон</button>
     {<div className="mode-tabs" role="group" aria-label="Режим перевода">{modes.filter(m=>m.id!=='reverse').map((m,i)=>{const Icon=modeIcons[i];return <button key={m.id} className={`mode-tab ${!isPolite&&mode===m.id?'active':''}`} aria-pressed={!isPolite&&mode===m.id} onClick={()=>changeMode(m.id)}><span className="mode-icon"><Icon size={17}/></span><span><b>{m.label}</b><small>{m.description}</small></span>{!isPolite&&mode===m.id&&<span className="selected-dot"/>}</button>;})}</div>}

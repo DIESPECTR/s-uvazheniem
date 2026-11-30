@@ -87,10 +87,11 @@ test('TC12: report route has 15 honest demos and its own prompt',async()=>{
 test('TC16: polite recipients validate context and demo fallback never crosses recipients',async()=>{
  const {recipients,politeExamples}=await import('../src/recipients.js');
  const body={target:'polite',recipient:'partner',text:'Мой произвольный текст'};
- for(const patch of [{recipient:'bad'},{recipient:undefined},{recipient:'other',recipientDetail:' '},{recipientDetail:null},{recipientDetail:'x'.repeat(161)},{recipient:'work',workRole:'bad'},{action:'stronger'},{action:null}]){
+ for(const patch of [{recipient:'bad'},{recipient:'children'},{recipient:undefined},{recipient:'other',recipientDetail:' '},{recipientDetail:null},{recipientDetail:'x'.repeat(161)},{recipient:'work',workRole:'bad'},{action:'stronger'},{action:null}]){
   assert.throws(()=>validate({...body,...patch}),e=>e.status===400);
  }
  assert.equal(validate({...body,recipientDetail:'  Мама  '}).recipientDetail,'Мама');
+ assert.equal(validate({...body,recipient:'friends'}).recipient,'friends');
  for(const e of politeExamples){
   const request={target:'polite',...e,text:e.input};
   const result=await translate(request,{env:{}});
@@ -140,5 +141,12 @@ test('TC18: v1 history retains legacy entries alongside complete recipient conte
   assert.equal(saveHistory([old,modern]),true);assert.deepEqual(readHistory(),[old,modern]);
   data.set('respect.history.v1',JSON.stringify([old,modern,{...modern,recipient:'bad'},{...modern,recipientDetail:''},{...modern,target:'report'}]));
   assert.deepEqual(readHistory(),[old,modern]);
+  const removed={...modern,recipient:'children',recipientDetail:''};
+  const removedWithDetail={...removed,recipientDetail:'Сын'};
+  data.set('respect.history.v1',JSON.stringify([removed,removedWithDetail]));
+  assert.deepEqual(readHistory(),[
+   {...removed,recipient:'other',recipientDetail:'Ребёнок'},
+   {...removedWithDetail,recipient:'other'},
+  ]);
  }finally{delete globalThis.localStorage;}
 });
